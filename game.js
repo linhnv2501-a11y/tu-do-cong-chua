@@ -114,7 +114,7 @@ function home() {
 /* ---------- Bản đồ ---------- */
 function map() {
   show(`${scene('tea')}<header>${btn('back', '🏠', 'Trang chủ')}<h2>Bản đồ lễ hội</h2><span class="total">⭐ ${Object.values(S.stars).reduce((a, b) => a + b, 0)}</span></header>
-    <div class="map">${LEVELS.map(l => `<button class="lv ${openLevel(l.n) ? '' : 'lock'}" data-n="${l.n}"><span class="pic">${scene(l.bg)}<em>${openLevel(l.n) ? l.icon : '🔒'}</em></span><b>${l.n}. ${l.name}</b>${starRow(S.stars[l.n] || 0)}</button>`).join('')}</div>`, 'mapscr');
+    <div class="map">${LEVELS.map(l => `<button class="lv ${openLevel(l.n) ? '' : 'lock'}" data-n="${l.n}"><span class="pic">${scene(l.bg, true)}<em>${openLevel(l.n) ? l.icon : '🔒'}</em></span><b>${l.n}. ${l.name}</b>${starRow(S.stars[l.n] || 0)}</button>`).join('')}</div>`, 'mapscr');
   on('#back', home);
   on('.lv', b => {
     const l = LEVELS[b.dataset.n - 1];
@@ -125,7 +125,7 @@ function map() {
 function shake(b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
 
 /* ---------- Phòng thay đồ ---------- */
-let L, O, tab, hinting, bgi;
+let L, O, tab, hinting, bgi, drawn = 0;
 const FREE_BG = ['room', 'tea', 'forest', 'tet', 'snow', 'sea', 'ball'];
 const has = (id, tag) => !!id && (byId[id].tags || []).includes(tag);
 const dressOk = l => has(O.dress, l.tag) || (l.tag === 'sea' && !!O.dress && BLUE.includes(O.dressC));
@@ -158,9 +158,13 @@ function dress(level) {
   draw(); tray();
 }
 function draw(pop) {
-  $('.who').innerHTML = princess(O);
-  if (pop) $('.who svg').classList.add('pop');
-  const col = tab === 'hair' ? HAIR_C : tab === 'dress' && O.dress ? DRESS_C : [];
+  const t = token, n = ++drawn, html = princess(O);
+  ready(O).then(() => { // tải xong ảnh mới thay hình để không bị nháy
+    if (t !== token || n !== drawn) return;
+    $('.who').innerHTML = html.replace(/<image data-k="([^"]+)" (href="[^"]*")? /g, (m, k) => `<image data-k="${k}" href="${done.get(k) || ''}" `);
+    if (pop) $('.who svg').classList.add('pop');
+  });
+  const col = tab === 'hair' ? HAIR_C : tab === 'dress' && byId[O.dress]?.tint ? DRESS_C : [];
   $('.sw').innerHTML = col.map((c, i) => `<button style="background:${c}" class="${(tab === 'hair' ? O.hairC === i : O.dressC === c) ? 'on' : ''}" data-i="${i}" aria-label="Màu ${i + 1}"></button>`).join('');
   on('.sw button', b => { const i = +b.dataset.i; if (tab === 'hair') O.hairC = i; else O.dressC = O.dressC === DRESS_C[i] ? null : DRESS_C[i]; changed(); if (tab === 'hair') tray(true); });
 }
@@ -264,10 +268,10 @@ function snap() {
   if (!addPhoto(O, FREE_BG[bgi])) return;
   const d = $('#done'); d.classList.add('ok'); say('Đã lưu vào album!'); later(() => d.classList.remove('ok'), 900);
 }
-const photo = p => scene(p.bg) + princess(p.o);
+const photo = (p, small) => scene(p.bg, small) + princess(p.o, small);
 function album() {
   show(`<header>${btn('back', '🏠', 'Trang chủ')}<h2>Album của bé</h2><span></span></header>
-    <div class="album">${S.album.map((p, i) => `<button class="ph" data-i="${i}" aria-label="Ảnh ${i + 1}">${photo(p)}</button>`).join('') || `<div class="empty">${CAT}<p>Chưa có ảnh nào.<br>Bấm 📷 khi công chúa đã mặc đẹp nhé!</p></div>`}</div>`, 'albscr');
+    <div class="album">${S.album.map((p, i) => `<button class="ph" data-i="${i}" aria-label="Ảnh ${i + 1}">${photo(p, true)}</button>`).join('') || `<div class="empty">${CAT}<p>Chưa có ảnh nào.<br>Bấm 📷 khi công chúa đã mặc đẹp nhé!</p></div>`}</div>`, 'albscr');
   on('#back', home);
   on('.ph', b => {
     const i = +b.dataset.i;
